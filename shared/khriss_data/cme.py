@@ -27,6 +27,15 @@ and OI sums are cross-checked against the page totals when provided
 (volume totals on CME pages are estimates and can differ slightly from
 the row sum; OI totals should match closely — mismatches are reported,
 never silently accepted).
+
+Shape validation (added 2026-12-12, after two bad captures passed the
+totals checks: the 2026-12-02 TTF_EUR front printed ~40% below its
+neighbours, and the 2026-12-09 JKM block rendered flat — 13.700 repeated
+across 24 months): a block is REFUSED (not archived, pending re-capture)
+when its front-month settle moves more than 25% versus the previous
+archived trade date for that product, or when it carries fewer than 30
+distinct settle values. Totals validation alone cannot catch either
+failure mode; the shape check is the detector.
 """
 from __future__ import annotations
 
@@ -158,6 +167,60 @@ def validate_block(block: CaptureBlock) -> list[str]:
     if dup:
         warns.append(f"{block.product} {block.trade_date}: duplicate contract months")
     return warns
+
+
+FRONT_MOVE_LIMIT = 0.25
+MIN_DISTINCT_SETTLES = 30
+
+
+def front_settle(rows: pd.DataFrame) -> float | None:
+    """Settle of the earliest contract month in a block/archive slice."""
+    if rows.empty:
+        return None
+    return rows.sort_values("contract_date").iloc[0]["settle"]
+
+
+def load_archive(project: str = "gas-fundies") -> pd.DataFrame | None:
+    _, curated = project_data(project)
+    path = curated / "prices_cme_settlements.parquet"
+    if not path.exists():
+        return None
+    return pd.read_parquet(path)
+
+
+def prior_front(archive: pd.DataFrame | None, product: str,
+                trade_date: str) -> float | None:
+    """Front settle of the latest archived trade date strictly before
+    `trade_date` for `product` (None when no earlier date exists)."""
+    if archive is None:
+        return None
+    prev = archive[(archive["product"] == product)
+                   & (archive["trade_date"] < trade_date)]
+    if prev.empty:
+        return None
+    return front_settle(prev[prev["trade_date"] == prev["trade_date"].max()])
+
+
+def shape_flags(block: CaptureBlock, prior: float | None = None) -> list[str]:
+    """Refusal reasons for a block whose *shape* is implausible, however
+    clean its totals are. Empty list = shape is acceptable."""
+    flags = []
+    distinct = int(block.rows["settle"].dropna().nunique())
+    if distinct < MIN_DISTINCT_SETTLES:
+        flags.append(
+            f"{block.product} {block.trade_date}: only {distinct} distinct "
+            f"settles across {len(block.rows)} rows (minimum "
+            f"{MIN_DISTINCT_SETTLES}) — flat/render-artifact signature")
+    front = front_settle(block.rows)
+    if prior is not None and pd.notna(prior) and prior != 0 \
+            and front is not None and pd.notna(front):
+        move = abs(front - prior) / abs(prior)
+        if move > FRONT_MOVE_LIMIT:
+            flags.append(
+                f"{block.product} {block.trade_date}: front settle {front} "
+                f"moves {move:.1%} vs prior archived front {prior} "
+                f"(limit {FRONT_MOVE_LIMIT:.0%})")
+    return flags
 
 
 def archive_blocks(blocks: list[CaptureBlock], project: str = "gas-fundies") -> pd.DataFrame:

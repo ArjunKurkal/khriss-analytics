@@ -8,8 +8,11 @@ in khriss_data.cme, and this script parses, validates, and archives it.
 Usage:
     python pull_cme_settlements.py --capture-file /path/to/capture.md
 
-Exit codes: 0 = archived clean (warnings allowed, printed); 2 = parse or
-validation failure severe enough to refuse archiving (no blocks parsed).
+Exit codes: 0 = every block archived (warnings allowed, printed);
+2 = parse failure (no blocks parsed) or at least one block REFUSED by
+the curve-shape check (front-month move > 25% day-over-day, or fewer
+than 30 distinct settles) — refused blocks are not archived, pending
+re-capture; clean blocks in the same file are still archived.
 """
 from __future__ import annotations
 
@@ -19,7 +22,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
 
-from khriss_data.cme import parse_capture, validate_block, archive_blocks  # noqa: E402
+from khriss_data.cme import (  # noqa: E402
+    parse_capture, validate_block, archive_blocks, load_archive,
+    prior_front, shape_flags,
+)
 
 
 def main() -> int:
@@ -34,19 +40,35 @@ def main() -> int:
         print(f"CME capture refused: {e}")
         return 2
 
-    all_warns: list[str] = []
+    archive = load_archive()
+    accepted: list = []
+    refused: list[str] = []
     for b in blocks:
-        all_warns += validate_block(b)
-    merged = archive_blocks(blocks)
+        flags = shape_flags(b, prior_front(archive, b.product, b.trade_date))
+        if flags:
+            refused += flags
+        else:
+            accepted.append(b)
 
-    for b in blocks:
+    all_warns: list[str] = []
+    for b in accepted:
+        all_warns += validate_block(b)
+    if accepted:
+        merged = archive_blocks(accepted)
+        total = len(merged)
+    else:
+        total = len(archive) if archive is not None else 0
+
+    for b in accepted:
         front = b.rows.sort_values("contract_date").iloc[0]
         print(f"{b.product} {b.trade_date}: {len(b.rows)} months, front "
               f"{front['contract_month']} settle {front['settle']} {front['unit']}")
     for w in all_warns:
         print(f"WARN: {w}")
-    print(f"archive rows total: {len(merged)}")
-    return 0
+    for f in refused:
+        print(f"REFUSED: {f}")
+    print(f"archive rows total: {total}")
+    return 2 if refused else 0
 
 
 if __name__ == "__main__":
