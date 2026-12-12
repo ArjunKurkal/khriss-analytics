@@ -162,10 +162,61 @@ modelled monthly split stands for those two).
   the snapshot API every 30 min. **Coverage finding (probed
   2026-11-15): Open Waters' upstreams return zero vessels for the
   entire Qatari coast — snapshot and stream — while the strait box is
-  populated.** Berth corroboration is therefore built but currently
-  blind; every poll logs its in-box count so the gap stays on record,
-  and it starts working if feed coverage appears. Signal (a) and the
-  registry match itself carry the load meanwhile.
+  populated.** The snapshot berth poll therefore stays blind; every
+  poll logs its in-box count so the gap stays on record. Signal (a)
+  and the registry match itself carried the load until 2026-12-12;
+  (c) **Global Fishing Watch corroboration** (`src/gfw_corroboration.py`,
+  live 2026-12-12): GFW's Events API carries satellite+terrestrial AIS
+  port visits for the Qatari coast at days-scale latency. A daily run
+  (cron `hormuz-daily-maintenance`) pulls port-visit events for the
+  two terminal boxes over a trailing 30-day window, resolves vessel
+  identity, and registry-matches by IMO > MMSI > size-guarded name
+  (length ≥150 m or GT ≥80,000 for name matches — the gate that also
+  rejected a false 'Mesaieed' identity pair). Matched hulls append to
+  `logs/gfw_corroboration.jsonl`; unmatched LNG-sized tankers append
+  candidates. Semantics are anchorage- and window-level, not berthing
+  timestamps: a GFW port visit spans port-to-port. First run
+  (2026-11-12 → 2026-12-12): 6 corroborations at Ras Laffan —
+  Umm Al Amad on a roughly weekly cadence (5 events, confidence 4) and
+  Al Sahla on one long-chain event; Das Island none. GFW data is
+  non-commercial (CC BY-NC 4.0), attribution required. The same GFW
+  identity dataset closed 4 of the 5 Q-Flex registry gaps (Duhail,
+  Fraiha, Al Kharsaah, Al Khattiya — verified two-directionally with
+  class particulars); 'Mesaieed' failed the standard and stays
+  unresolved. Registry: 305 hulls, Q-Flex 21 confirmed.
+- **Dark-transit inference** (`src/dark_transits.py`, built
+  2026-12-12): GFW gap events (off/on AIS endpoints) classified by a
+  fixed rule — endpoints on opposite sides of the strait (GULF box
+  47–56.45E × 23.5–30.5N; OMAN box ≥56.85E × 21–28.5N; strait band
+  between), duration 4–120 h, implied speed 2–30 kn, distance
+  ≥50 km. Tier A = strict GULF↔OMAN endpoints; Tier B = one endpoint
+  in the strait band (arrival proven, completion not). Everything
+  from this module is INFERRED, never observed, and is a FLOOR:
+  GFW registers an absence only where it models expected reception
+  (its Gulf model is thin — 18 gap events in the census polygon in
+  Jun 2025, 31 in Mar 2026, vs ~28.7k globally/month), and a vessel
+  that never broadcasts or broadcasts a spoofed identity leaves no
+  gap at all. First pass (Jan 2025 – Dec 2026): 230 events
+  classified, 13 candidates — ALL inbound, ZERO outbound, ZERO LNG
+  (Tier A: 1, the tanker Olympic Leopard, 2026-03-12). A labelled
+  near-miss group sits just outside the OMAN latitude bound: six
+  offshore/support vessels that went dark at 19.5–21N on 2026-03-12
+  and reappeared together inside the Gulf ~a day later. The Q-Flex
+  Duhail's MMSI carries GFW gap events in the southern Indian Ocean
+  (lat −4 to −20) that cannot be that hull's — a live example of
+  MMSI reuse contaminating identity-based tracking. Conclusion
+  recorded plainly: this source can name a handful of specific
+  inferred dark entries; it CANNOT size the outbound dark flow,
+  which remains bounded only by the PortWatch shortfall itself.
+  Dashboard layer BUILT 2026-12-12 (Arjun approved the sketch):
+  a separate inferred-dark-transits section under the tanker panel —
+  monthly Tier A/B candidate counts as hatched bars, floor-labelled,
+  plus a named-events table (Tier A + the Mar 12 cluster, the latter
+  reproduced by an explicit filter in build_dashboard.py) — never
+  merged into the measured series. Refreshed monthly by the
+  hormuz-daily-maintenance cron (first run of each month: full
+  re-pull, rebuild, restage). Publication waits on the GitHub App
+  permission fix.
 - **Calibration**: the historical window's LNG layer stays a labelled
   monthly estimate (EIA load-side). Once the forward collector has
   accumulated measured LNG transit rates, those rates calibrate the

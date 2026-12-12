@@ -98,6 +98,30 @@ QFLEX_CANDIDATES = [
 ]
 QMAX_CANDIDATES = ["Umm Slal", "Al-Ghuwairiya", "Rasheeda"]
 
+# Candidates Wikidata could not verify, resolved 2026-12-12 against the
+# Global Fishing Watch vessel-identity dataset (IMO-sourced registry
+# records, connection custom.globalfishingwatch). Admission standard is
+# the same as the Wikidata route: the name->IMO pair must be
+# self-consistent in BOTH directions (name search and IMO search return
+# the same record) AND the hull's particulars must fit the class
+# (Q-Flex gross tonnage ~136-138k; Al Kharsaah's recorded length is
+# exactly 315.2 m). Admitted:
+#   Duhail      IMO 9337975  MMSI 309599000  GT 137,535
+#   Fraiha      IMO 9360817  MMSI 538003101  GT 136,685
+#   Al Kharsaah IMO 9360881  MMSI 309333000  GT 135,848, length 315.2 m
+#   Al Khattiya IMO 9431111  MMSI 538003350  GT 136,980
+# REJECTED by the same standard: "Mesaieed" — its GFW name record carries
+# GT 57,243 (not a Q-Flex) with transmissions ending 2021, and IMO
+# 9299745 is carried in GFW's current record by a different vessel
+# (HSARGE, LBR). The pair is not verified; Mesaieed stays unresolved
+# pending an Equasis/class-register lookup.
+GFW_VERIFIED = {
+    "Duhail": (9337975, 309599000, None),
+    "Fraiha": (9360817, 538003101, None),
+    "Al Kharsaah": (9360881, 309333000, 315.2),
+    "Al Khattiya": (9431111, 538003350, None),
+}
+
 
 def verify_candidates(names: list[str], cap_class: str, cap_m3: int) -> list[dict]:
     """Resolve candidate ship names to IMO/MMSI via Wikidata search+claims."""
@@ -244,6 +268,33 @@ def main() -> int:
                 old["name"], old["name_norm"] = rec["name"], rec["name_norm"]
             if not old["mmsi"]:
                 old["mmsi"] = rec["mmsi"]
+
+    for name, (imo, mmsi, length) in GFW_VERIFIED.items():
+        old = by_imo.get(imo)
+        if old is not None:
+            # SPARQL sometimes carries the hull as an unnamed stub
+            # ("IMO 9360817", no MMSI, no class): enrich it, exactly
+            # like the verify_candidates merge does.
+            if not old["name"] or old["name"].startswith("IMO "):
+                old["name"], old["name_norm"] = name, norm_name(name)
+            if not old["mmsi"]:
+                old["mmsi"] = mmsi
+            if old["capacity_class"] not in ("Q-Max", "Q-Flex"):
+                old["capacity_class"] = "Q-Flex"
+                old["capacity_m3"] = 217000
+            if length and not old.get("length_m"):
+                old["length_m"] = length
+            print(f"candidate {name}: stub enriched via Global Fishing Watch")
+            continue
+        by_imo[imo] = {
+            "imo": imo, "mmsi": mmsi, "name": name,
+            "name_norm": norm_name(name), "capacity_class": "Q-Flex",
+            "capacity_m3": 217000, "operator": "", "length_m": length,
+            "source": "global fishing watch vessel identity "
+                      "(IMO registry record, GT/length cross-checked)",
+            "wikidata_class": "Q-Flex",
+        }
+        print(f"candidate {name}: verified via Global Fishing Watch")
 
     fleet = sorted(by_imo.values(), key=lambda r: (r["name"] or "ZZZ", r["imo"]))
     CSV_OUT.parent.mkdir(parents=True, exist_ok=True)

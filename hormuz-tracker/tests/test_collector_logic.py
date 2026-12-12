@@ -229,6 +229,69 @@ def test_lng_feed_aggregate():
     assert aggregate([], "date") == []
 
 
+def test_gfw_terminal_assignment_and_size_gate():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from gfw_corroboration import assign_terminal, is_lng_sized
+    terminals = [
+        {"name": "Ras Laffan", "bbox": [25.83, 51.48, 25.99, 51.64]},
+        {"name": "Das Island", "bbox": [25.02, 52.84, 25.09, 52.91]},
+    ]
+    # Anchorage-id match wins even when the event position is elsewhere
+    # (GFW port visits span port-to-port).
+    ev = {"position": {"lat": 26.5, "lon": 52.5},
+          "port_visit": {"startAnchorage": {"id": "qat-raslaffan"},
+                         "intermediateAnchorage": None,
+                         "endAnchorage": None}}
+    assert assign_terminal(ev, terminals) == "Ras Laffan"
+    # Position fallback inside a terminal box.
+    ev2 = {"position": {"lat": 25.05, "lon": 52.87}, "port_visit": {}}
+    assert assign_terminal(ev2, terminals) == "Das Island"
+    # Open water, no anchorage match: not ours.
+    ev3 = {"position": {"lat": 26.3, "lon": 56.6}, "port_visit": {}}
+    assert assign_terminal(ev3, terminals) is None
+    # Size gate: the rejected 'Mesaieed' GFW record (GT 57,243) must fail;
+    # Q-Flex-scale records pass by GT or by length.
+    assert not is_lng_sized({"length_m": None, "tonnage_gt": 57243})
+    assert is_lng_sized({"length_m": None, "tonnage_gt": 136685})
+    assert is_lng_sized({"length_m": 315.2, "tonnage_gt": None})
+    assert not is_lng_sized({"length_m": 64, "tonnage_gt": 90000})
+    assert not is_lng_sized(None)
+
+
+def test_dark_transit_classification():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from dark_transits import classify_gap, side_of
+    gulf = {"lat": 26.5, "lon": 51.5}      # inside the Gulf (Qatar coast)
+    oman = {"lat": 24.5, "lon": 58.5}     # Gulf of Oman side
+    strait = {"lat": 26.5, "lon": 56.6}   # inside the strait band
+    arabian = {"lat": 20.0, "lon": 62.0}  # far Arabian Sea: 'other'
+    assert side_of(**gulf) == "gulf" and side_of(**oman) == "oman"
+    assert side_of(**strait) == "strait" and side_of(**arabian) == "other"
+    # Clean outbound candidate.
+    c = classify_gap(gulf, oman, 20, 12, 400)
+    assert c["candidate"] and c["direction"] == "outbound"
+    # Clean inbound candidate.
+    c = classify_gap(oman, gulf, 30, 10, 500)
+    assert c["candidate"] and c["direction"] == "inbound"
+    # Same-side gap: no transit inferred.
+    c = classify_gap(gulf, {"lat": 27.0, "lon": 50.0}, 20, 12, 200)
+    assert not c["candidate"] and c["gate_failed"] == \
+        "endpoints_not_opposite_sides"
+    # Identity-stitching artefact shape: months long, ~0 kn.
+    c = classify_gap(gulf, oman, 9000, 0.07, 10000)
+    assert not c["candidate"] and c["gate_failed"] == \
+        "duration_out_of_range"
+    # Too fast to be a ship transit (spoof jump).
+    c = classify_gap(gulf, oman, 5, 80, 400)
+    assert not c["candidate"] and c["gate_failed"] == \
+        "implied_speed_out_of_range"
+    # Strait endpoint still counts, flagged via the side labels.
+    c = classify_gap(gulf, strait, 8, 9, 120)
+    assert c["candidate"] and c["side_on"] == "strait"
+    # QA regression (v1.1): a Red Sea reappearance is not the Gulf.
+    assert side_of(25.3, 43.7) == "other"
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

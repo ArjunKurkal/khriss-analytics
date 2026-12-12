@@ -15,6 +15,8 @@ imo,mmsi,name,capacity_class,capacity_m3,operator,length_m,source
 9132791,431104000,Al Jasra,conventional/unknown,,,297.0,wikidata
 9324435,240615000,Al Jassasiya,conventional,,,285.4,"wikidata (operator-roster candidate, IMO+length verified)"
 9397327,,Al Kharaitiyat,Q-Flex,217000,,315.0,"wikidata (operator-roster candidate, IMO+length verified)"
+9360881,309333000,Al Kharsaah,Q-Flex,217000,,315.2,"global fishing watch vessel identity (IMO registry record, GT/length cross-checked)"
+9431111,538003350,Al Khattiya,Q-Flex,217000,,,"global fishing watch vessel identity (IMO registry record, GT/length cross-checked)"
 9038440,636010034,Al Khaznah,conventional/unknown,,,293.0,wikidata
 9085613,431894000,Al Khor,conventional/unknown,,,297.0,wikidata
 9397315,,Al Mafyar,Q-Max,266000,,345.28,wikidata
@@ -78,6 +80,7 @@ imo,mmsi,name,capacity_class,capacity_m3,operator,length_m,source
 9874466,,Diamond Gas Victoria,conventional/unknown,,,297.16,wikidata
 9250713,215533000,Disha,conventional/unknown,,,276.0,wikidata
 9085637,538009745,Doha,conventional/unknown,,,297.0,wikidata
+9337975,309599000,Duhail,Q-Flex,217000,,,"global fishing watch vessel identity (IMO registry record, GT/length cross-checked)"
 9757694,205157000,Eemshaven LNG,conventional/unknown,,,120.0,wikidata
 8706155,525022371,Ekaputra 1,conventional/unknown,,,290.0,wikidata
 9256614,538003487,Energos Winter,conventional/unknown,,,277.0,wikidata
@@ -96,6 +99,7 @@ imo,mmsi,name,capacity_class,capacity_m3,operator,length_m,source
 9629536,563614000,FSRU Independence,conventional/unknown,,,294.07,wikidata
 9253284,,FSRU Toscana,conventional/unknown,,OLT Offshore LNG Toscana,306.47,wikidata
 9762261,,Flex Endeavour,conventional/unknown,,,294.9,wikidata
+9360817,538003101,Fraiha,Q-Flex,217000,,315.0,wikidata
 9275359,229443000,Fuji Lng,conventional/unknown,,,289.0,wikidata
 9256200,311605000,Fuwairit,conventional/unknown,,,278.0,wikidata
 9269207,226308000,GDF Suez Global Energy,conventional/unknown,,,220.0,wikidata
@@ -132,7 +136,6 @@ imo,mmsi,name,capacity_class,capacity_m3,operator,length_m,source
 9780354,257344000,Höegh Esperanza,conventional/unknown,,,294.0,wikidata
 9762962,,Høegh Giant,conventional/unknown,,,294.0,wikidata
 9043677,636019705,IMO 9043677,conventional/unknown,,,272.0,wikidata
-9360817,,IMO 9360817,conventional/unknown,,,315.0,wikidata
 9766580,,IMO 9766580,conventional/unknown,,,,wikidata
 9822451,563071100,IMO 9822451,conventional/unknown,,,294.0,wikidata
 9864916,310800000,IMO 9864916,conventional/unknown,,,293.0,wikidata
@@ -297,6 +300,7 @@ imo,mmsi,name,capacity_class,capacity_m3,operator,length_m,source
 9872987,215685000,,conventional/unknown,,,299.0,wikidata
 9938767,,,conventional/unknown,,,113.0,wikidata
 9946386,,,conventional/unknown,,,298.97,wikidata
+9969388,228460900,,conventional/unknown,,,298.97,wikidata
 9431214,,Zarga,Q-Max,266000,,345.0,wikidata
 9132818,538009771,Zekreet,conventional/unknown,,,297.0,wikidata
 9623984,,Zetagas,conventional/unknown,,Sloman Neptun Schiffahrts-Aktiengesellschaft,113.0,wikidata

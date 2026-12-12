@@ -49,6 +49,28 @@
 <h2>Tanker transits — measured aggregate, and what it contains</h2>
 <div id="chart-tanker" class="chart"></div>
 
+<h2>Inferred dark transits — transponder-off candidates (GFW AIS gaps)</h2>
+<div class="est">
+  <b>INFERRED, not observed — and a floor, never a total.</b> Global Fishing
+  Watch gap events record where a vessel stopped transmitting AIS and where
+  it reappeared. A gap whose endpoints lie on opposite sides of the strait,
+  with a duration (4–120 h), implied speed (2–30 kn) and distance
+  (≥50 km) consistent with a transit, is counted here as a candidate dark
+  transit. <b>Tier A</b>: endpoints strictly across the strait.
+  <b>Tier B</b>: one endpoint inside the strait band — arrival at the strait
+  proven, completion not. These counts are <b>never</b> added to the
+  measured series above. GFW registers an absence only where it models
+  expected AIS reception, and its Gulf model is thin; a vessel that never
+  broadcasts, or broadcasts a spoofed identity, leaves no gap at all.
+  To date every candidate is <b>inbound</b>, with <b>zero outbound and zero
+  LNG</b> candidates — that is a coverage limit of the source, not evidence
+  that no dark outbound flow exists.
+</div>
+<div id="chart-dark" class="chart-sm"></div>
+<div class="sub">Monthly inferred candidates, Jan 2025 onward. Zero months
+  mean no candidates were found — not that no dark transits occurred.</div>
+<table id="dark-table"></table>
+
 <h2>Modelled monthly crude / products split — ESTIMATE, not measured</h2>
 <div class="est">
   PortWatch has a single tanker bucket; no free source separates crude from
@@ -74,7 +96,7 @@
   sourced point: Oct 2026, 31 loaded exits (S&amp;P Global via press).
   Total transits ≈ 2× loaded exits (ballast entries).
   <br>Forward note: since 2026-11-15 the live collector identifies LNG
-  carriers per-ship against a curated IMO fleet registry (301 hulls) —
+  carriers per-ship against a curated IMO fleet registry (305 hulls) —
   a measured series. As it accumulates, its transit rates will calibrate
   this historical estimate; the estimate itself is not relabelled.
 </div>
@@ -111,11 +133,22 @@
     Waters AIS, which aggregates AISStream and AISHub. AIS type codes do not
     separate crude/products/LNG; since 15 Nov 2026 LNG carriers are instead
     identified per-ship against a curated IMO-keyed fleet registry
-    (301 hulls; matched crossings are measured and named — see FEED.md in
+    (305 hulls; matched crossings are measured and named — see FEED.md in
     the repo), while crude vs products remains inseparable per-ship.
     Direct AISStream collection is blocked by its
     in-message-body API key, which the secure-credential layer cannot place;
     details in the project DESIGN.md.</li>
+  <li><b>Dark-transit inference:</b> GFW AIS gap events (off/on endpoints)
+    classified by a fixed rule — opposite sides of the strait, duration
+    4–120 h, implied speed 2–30 kn, distance ≥50 km; Tier A strict
+    cross-strait endpoints, Tier B one endpoint in the strait band.
+    Inferred, never observed, and a floor: GFW's Gulf gap coverage is
+    sparse (18 gap events in the census region in Jun 2025, 31 in
+    Mar 2026), and spoofed or never-broadcast identities leave no gap.
+    The named-events table also lists a 12 Mar 2026 cluster of support
+    vessels excluded from the candidates only by the Oman-side latitude
+    bound (dark at 19.5–21°N, reappeared inside the Gulf a day later) —
+    shown as a labelled near-miss, not folded into the counts.</li>
   <li><b>Cross-checks used in design:</b> EIA World Oil Transit Chokepoints
     (volumes), UNCTAD/Clarksons snapshot shares, UKMTO/JMIC weekly advisories
     (direction/subtype, crisis period only).</li>
@@ -177,6 +210,32 @@ fetch('data.json').then(r => r.json()).then(d => {
   ], darkLayout({ title: 'All tankers, one bucket — crude/products/LNG are not separable in the source',
        yaxis: { title: 'transits/day' }, shapes: [closure],
        legend: { orientation: 'h' } }), { responsive: true });
+
+  const dk = d.dark_transits;
+  if (dk) {
+    Plotly.newPlot('chart-dark', [
+      { x: dk.monthly.map(r => r.month), y: dk.monthly.map(r => r.tier_a),
+        name: 'Tier A — INFERRED', type: 'bar',
+        marker: { color: '#6e7787', pattern: { shape: '/', fgcolor: '#d7dde8',
+          bgcolor: '#6e7787', size: 6, solidity: 0.55 } } },
+      { x: dk.monthly.map(r => r.month), y: dk.monthly.map(r => r.tier_b),
+        name: 'Tier B — INFERRED', type: 'bar',
+        marker: { color: '#454e61', pattern: { shape: '\\', fgcolor: '#aeb9cc',
+          bgcolor: '#454e61', size: 6, solidity: 0.55 } } },
+    ], darkLayout({ title: 'Inferred dark-transit candidates per month — INFERRED, floor only, never added to measured counts',
+         barmode: 'stack', yaxis: { title: 'candidates/month' },
+         legend: { orientation: 'h' } }), { responsive: true });
+
+    document.getElementById('dark-table').innerHTML =
+      '<tr><th>Group</th><th>Vessel</th><th>Class</th><th>Date</th>' +
+      '<th>Direction</th><th>Dark for</th><th>AIS off at</th>' +
+      '<th>Reappeared at</th></tr>' +
+      dk.named_events.map(e =>
+        `<tr><td>${e.group}</td><td>${e.vessel}</td>` +
+        `<td>${e.vessel_class}</td><td>${e.date}</td>` +
+        `<td>${e.direction}</td><td>${e.duration_h} h</td>` +
+        `<td>${e.off}</td><td>${e.on}</td></tr>`).join('');
+  }
 
   const sp = d.monthly_split_modelled;
   Plotly.newPlot('chart-split', [
