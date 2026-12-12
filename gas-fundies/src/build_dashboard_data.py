@@ -122,7 +122,6 @@ def price_section(curated: Path, out: dict) -> None:
     if not path.exists():
         return
     p = read_parquet(path).sort_values("period")
-    p = p[p["period"] >= p["period"].max() - pd.DateOffset(years=5)]
     out["price"] = {"dates": _dates(p["period"]),
                     "henry_hub_usd_mmbtu": _round(p["henry_hub_usd_mmbtu"], 3)}
     last = p.iloc[-1]
@@ -203,7 +202,7 @@ def jodi_section(curated: Path, out: dict) -> None:
     if not path.exists():
         return
     r = read_parquet(path)
-    r = r[r["month"] >= "2015-01-01"].sort_values("month")
+    r = r.sort_values("month")
     months = pd.DatetimeIndex(sorted(r["month"].unique()))
     dates = _dates(months)
     prod, bal, lng = {}, {}, {}

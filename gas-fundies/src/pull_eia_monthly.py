@@ -42,6 +42,33 @@ def fetch(client: EIAClient, sid: str, start: str) -> pd.DataFrame:
         return pd.DataFrame()
 
 
+def fetch_daily_chunked(client: EIAClient, sid: str, start: str) -> pd.DataFrame:
+    """Daily series over a long range. The seriesid endpoint caps one
+    response at 5,000 rows (the most recent) and ignores `end`, so a
+    multi-decade daily pull must be PAGED with offset/length or the
+    oldest history is silently truncated (verified 2026-12-12). Any
+    failed page fails the whole pull — a partial series must never be
+    written."""
+    frames: list[pd.DataFrame] = []
+    offset = 0
+    while offset <= 50_000:
+        try:
+            raw = client.series(sid, start=start, offset=offset, length=5000)
+        except Exception as exc:  # noqa: BLE001 - reported, not hidden
+            print(f"  fetch failed for {sid} offset {offset}: "
+                  f"{type(exc).__name__}: {exc}")
+            return pd.DataFrame()
+        frames.append(tidy(raw, start))
+        if len(raw) < 5000:
+            break
+        offset += 5000
+    if not frames:
+        return pd.DataFrame()
+    return (pd.concat(frames, ignore_index=True)
+            .drop_duplicates(subset=["period"])
+            .sort_values("period").reset_index(drop=True))
+
+
 def tidy(df: pd.DataFrame, start: str) -> pd.DataFrame:
     if df.empty:
         return df
@@ -94,7 +121,7 @@ def main() -> None:
 
     # --- Henry Hub daily spot -------------------------------------------
     sid = cfg["prices_daily_usd_mmbtu"]["henry_hub_spot"]
-    df = fetch(client, sid, cfg["start_daily_price"])
+    df = fetch_daily_chunked(client, sid, cfg["start_daily_price"])
     if df.empty:
         missing.append(f"henry_hub_spot ({sid})")
     else:

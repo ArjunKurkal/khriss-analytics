@@ -52,6 +52,6 @@
  "prices_daily_usd_mmbtu": {
   "henry_hub_spot": "NG.RNGWHHD.D"
  },
- "start_daily_price": "2015-01-01",
+ "start_daily_price": "1997-01-01",
  "start_monthly": "2010-01"
 }

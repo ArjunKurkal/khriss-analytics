@@ -140,13 +140,23 @@ class EIAClient:
         return pd.concat(frames, ignore_index=True)
 
     def series(self, series_id: str, start: str | None = None,
-               end: str | None = None) -> pd.DataFrame:
-        """Fetch one legacy series through the v2 seriesid endpoint."""
+               end: str | None = None, offset: int | None = None,
+               length: int | None = None) -> pd.DataFrame:
+        """Fetch one legacy series through the v2 seriesid endpoint.
+
+        Note (verified 2026-12-12): the endpoint IGNORES `end`, and one
+        response is capped at 5,000 rows — the most recent ones. Long
+        daily series must be paged with `offset`/`length` or their
+        oldest history is silently truncated."""
         params: dict = {}
         if start:
             params["start"] = start
         if end:
             params["end"] = end
+        if offset is not None:
+            params["offset"] = offset
+        if length is not None:
+            params["length"] = length
         payload = self._get(f"seriesid/{series_id}", params)
         rows = payload.get("response", {}).get("data", [])
         return pd.DataFrame(rows)
