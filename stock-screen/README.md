@@ -1,0 +1,73 @@
+# Stock Screen — high-growth value at a discount
+
+A daily screen of US-listed large caps looking for high-upside value on
+first principles: strong forward growth, a forward valuation that does
+not overpay for that growth, a price below trend (market offering a
+discount), and a balance sheet that is not a risk. Refined criteria,
+first run 2026-12-12.
+
+## Universe
+
+S&P 500 + Nasdaq-100 constituents (Wikipedia), deduped; market cap
+≥ $10B. ASML and MELI are non-US-domiciled but NYSE/Nasdaq-listed,
+which satisfies "listed in the US".
+
+## Criteria (all must hold; consensus estimates throughout)
+
+1. **Forward PEG < 2.5** — forward P/E (Yahoo `forwardPE`) divided by
+   next-year consensus EPS growth in %. Trailing PEG is not used.
+2. **EPS growth, next year > 25%** — analyst consensus, `+1y` row of
+   Yahoo's earnings estimates.
+3. **Revenue growth, next year > 25%** — analyst consensus, `+1y` row
+   of Yahoo's revenue estimates.
+4. **Price below the 200-day moving average.**
+5. **Net debt / EBITDA < 3.0** — (total debt − total cash) / EBITDA.
+   Net-cash companies (negative net debt) pass automatically. EBITDA
+   falls back to the annual income statement (`EBITDA`, then
+   `Normalized EBITDA`) when the headline field is absent.
+
+## Incomplete-data rule
+
+A stock missing any field is not dropped on the first pass. The runner
+(`run_screen.py`) paces its pulls to avoid Yahoo rate limits, runs
+targeted re-pull rounds for tickers with gaps, then tries fallback
+sources (statements, fast_info, fresh-session retry). Only a field that
+stays missing after all of that drops the stock, logged by field in
+`results/dropped-YYYY-MM-DD.csv`. EBITDA ≤ 0 is treated as incomplete
+(the leverage ratio is undefined). Note: Yahoo publishes no EBITDA for
+most banks/insurers, so financials are systematically dropped by this
+rule — acceptable, since net debt/EBITDA is not a meaningful solvency
+measure for them anyway.
+
+## Rankings
+
+Three judgment rankings of each day's qualifiers, recorded in
+`history.csv`:
+
+- **durability_rank** — business durability: moat, balance sheet,
+  market position, earnings consistency (top 10).
+- **upside_rank** — 5-year most ambitious upside case: bull-case
+  magnitude if execution goes right (top 10).
+- **quality_rank** — overall best-deal ordering of *all* qualifiers:
+  business quality weighed against the value the screen's numbers
+  imply (forward PEG, discount to the 200DMA, growth, leverage).
+
+## Files
+
+- `history.csv` — one row per qualifier per day: date, ticker, the
+  criterion values, all three ranks, top-10 flags. Built for tracking
+  the list's progression and later backtesting.
+- Runner and dated outputs live outside this folder
+  (`~/workspace/stock-screen/run_screen.py`,
+  `~/workspace/stock-screen/results/`).
+
+## Caveats
+
+- Yahoo Finance data as returned at run time; its estimate and PEG
+  conventions differ from Bloomberg/FactSet, so counts will not match
+  other vendors exactly. Yahoo class-level estimate data can be
+  internally inconsistent (e.g. GOOG vs GOOGL).
+- Knife-edge names (e.g. a qualifier passing revenue growth at
+  +25.0%) will churn in and out on routine analyst revisions.
+- Yahoo rate-limits aggressively; the runner's pacing and re-pull
+  rounds are load-bearing, not optional.
