@@ -41,22 +41,33 @@ measure for them anyway.
 
 ## Rankings
 
-Three judgment rankings of each day's qualifiers, recorded in
-`history.csv`:
+Two judgment rankings of each day's qualifiers, recorded in
+`history.csv`. The screen is a production process: every daily run is
+rebuilt from first principles on raw data pulled that morning — no
+cached fundamentals, no carried-forward values or rankings.
 
-- **durability_rank** — business durability: moat, balance sheet,
-  market position, earnings consistency (top 10).
-- **upside_rank** — 5-year most ambitious upside case: bull-case
-  magnitude if execution goes right (top 10).
-- **quality_rank** — overall best-deal ordering of *all* qualifiers:
-  business quality weighed against the value the screen's numbers
-  imply (forward PEG, discount to the 200DMA, growth, leverage).
+- **quality_rank** — by business quality: business quality weighed
+  against the value the screen's numbers imply (forward PEG, discount
+  to the 200DMA, growth, leverage). Top 10, or fewer when fewer than
+  10 stocks qualify.
+- **upside_rank** — by 5-year most ambitious upside case: bull-case
+  magnitude if execution goes right. Top 10, or fewer when fewer
+  than 10 stocks qualify.
+
+The qualifier count will expand and contract over time as prices,
+estimates, and balance sheets move; a short list is a valid output,
+not an error.
+
+(The 2026-12-12 first entry also carries a `durability_rank` column
+from the initial three-ranking design; from 2026-12-13 onward only
+`quality_rank` and `upside_rank` are produced and that column is left
+blank.)
 
 ## Files
 
 - `history.csv` — one row per qualifier per day: date, ticker, the
-  criterion values, all three ranks, top-10 flags. Built for tracking
-  the list's progression and later backtesting.
+  criterion values, the quality and upside ranks, top-10 flags. Built
+  for tracking the list's progression and later backtesting.
 - Runner and dated outputs live outside this folder
   (`~/workspace/stock-screen/run_screen.py`,
   `~/workspace/stock-screen/results/`).
