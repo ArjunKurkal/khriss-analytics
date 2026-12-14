@@ -40,12 +40,14 @@ var FALLBACK_VARIABLES = [
   { code: "wind_speed", label: "Wind speed",         unit: "mph",   source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: false },
   { code: "wind_gust",  label: "Wind gust",          unit: "mph",   source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: false },
   { code: "wind_dir",   label: "Wind direction",     unit: "°",     source: "GHCN-Hourly", derived: false, approx_note: "Mean is a vector mean.", sum_ok: false },
-  { code: "ghi",        label: "Global horizontal irradiance (ERA5-derived via Open-Meteo, not measured)", unit: "W/m²", source: "ERA5 via Open-Meteo", derived: true, approx_note: null, sum_ok: false },
+  { code: "ghi",        label: "Global horizontal irradiance", unit: "W/m²", source: "NSRDB satellite-derived 1998+; ERA5 modelled seam 1990–1997", derived: false, approx_note: null, sum_ok: false },
   { code: "cloud_cover",label: "Cloud cover",        unit: "%",     source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: false },
   { code: "precip",     label: "Precipitation",      unit: "in",    source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: true },
   { code: "snowfall",   label: "Snowfall",           unit: "in",    source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: true },
   { code: "snow_depth", label: "Snow depth",         unit: "in",    source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: false },
-  { code: "slp",        label: "Sea-level pressure", unit: "hPa",   source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: false }
+  { code: "slp",        label: "Sea-level pressure", unit: "hPa",   source: "GHCN-Hourly", derived: false, approx_note: null, sum_ok: false },
+  { code: "hdd65",      label: "Heating degree days", unit: "°F-days", source: "derived (base 65 °F); group means gas-demand-weighted", derived: true, approx_note: null, sum_ok: false },
+  { code: "cdd65",      label: "Cooling degree days", unit: "°F-days", source: "derived (base 65 °F); group means population-weighted", derived: true, approx_note: null, sum_ok: false }
 ];
 
 var STAT_LABELS = {
@@ -449,7 +451,7 @@ function updateNotes() {
     badges.push('<span class="badge derived">derived</span>');
   }
   if (v.code === "ghi") {
-    badges.push('<span class="badge derived">ERA5-derived via Open-Meteo — not measured at stations</span>');
+    badges.push('<span class="badge derived">NSRDB satellite-derived 1998+ · ERA5 modelled seam 1990–1997</span>');
   }
   if (hasMedian && currentLevel() !== "station") {
     badges.push('<span class="badge approx">median: approximate (rolled)</span>');
@@ -461,7 +463,7 @@ function updateNotes() {
   if (v.derived && v.code !== "heat_index" && v.code !== "wind_chill" && v.code !== "ghi") {
     notes.push("<strong>" + esc(v.label) + "</strong> is a derived variable.");
   }
-  if (v.code === "ghi") notes.push("<strong>GHI:</strong> ERA5-derived via Open-Meteo — not measured at stations.");
+  if (v.code === "ghi") notes.push("<strong>GHI:</strong> NSRDB satellite-derived from 1998 (GOES Aggregated v4 1998–2020, GOES Conus v4 2021–2025), at the NSRDB grid point nearest each station. 1990–1997 is an ERA5 modelled seam (via Open-Meteo), kept only to extend the series back to 1990.");
   if (v.approx_note) notes.push("<strong>" + esc(v.label) + ":</strong> " + esc(v.approx_note));
   if (v.code === "wind_dir") {
     notes.push("Wind direction: the mean is a <strong>vector mean</strong>. Sum and max-daily statistics are not meaningful for wind direction and are shown as missing.");
@@ -949,7 +951,7 @@ function renderMap(payload) {
     (stats.indexOf("median") >= 0 ? " (median: approximate (rolled))" : "") +
     ", min is the min of monthly mins, max is the max of monthly max values, range is max − min, sum is the sum of monthly sums." +
     " Stations shown: " + values.length + " (scoped by the current level/group/scope selection)." +
-    (v.code === "ghi" ? " GHI is ERA5-derived via Open-Meteo — not measured at stations." : "") +
+    (v.code === "ghi" ? " GHI: NSRDB satellite-derived from 1998 (GOES Aggregated v4 to 2020, GOES Conus v4 from 2021); 1990–1997 is an ERA5 modelled seam." : "") +
     ((v.code === "heat_index" || v.code === "wind_chill") ? " This variable is derived." : "");
 
   markerLayer.clearLayers();
