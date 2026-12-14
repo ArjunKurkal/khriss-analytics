@@ -25,6 +25,13 @@ which satisfies "listed in the US".
    Net-cash companies (negative net debt) pass automatically. EBITDA
    falls back to the annual income statement (`EBITDA`, then
    `Normalized EBITDA`) when the headline field is absent.
+6. **Trailing revenue growth > 15%** — last completed fiscal year vs
+   the year before (annual income statement).
+7. **Trailing earnings growth > 15%, with a one-year profitability
+   gate** — the last completed fiscal year must be profitable; a
+   swing from a prior-year loss to a current-year profit passes the
+   growth test. Implemented as net income growth (the statement pull
+   carries no per-share row). Criteria 6–7 added 2026-12-12 (v3).
 
 ## Incomplete-data rule
 
@@ -41,18 +48,24 @@ measure for them anyway.
 
 ## Rankings
 
-Two judgment rankings of each day's qualifiers, recorded in
-`history.csv`. The screen is a production process: every daily run is
-rebuilt from first principles on raw data pulled that morning — no
-cached fundamentals, no carried-forward values or rankings.
+Two rankings of each day's qualifiers, recorded in `history.csv`. The
+screen is a production process: every daily run is rebuilt from first
+principles on raw data pulled that morning — no cached fundamentals,
+no carried-forward values or rankings.
 
-- **quality_rank** — by business quality: business quality weighed
-  against the value the screen's numbers imply (forward PEG, discount
-  to the 200DMA, growth, leverage). Top 10, or fewer when fewer than
-  10 stocks qualify.
+- **quality_rank** — by the fixed quality score computed in
+  `run_screen.py` (v3.1, 2026-12-12): a 0–100 blend on absolute
+  anchors (not within-set percentiles, so scores are comparable
+  across days) — profitability 30 (operating margin, FCF margin,
+  gross margin), growth 25 (half forward, half trailing), value 25
+  (forward PEG on a log scale, discount to the 200DMA), balance
+  sheet 20 (net debt/EBITDA). Top 10, or fewer when fewer than 10
+  stocks qualify.
 - **upside_rank** — by 5-year most ambitious upside case: bull-case
-  magnitude if execution goes right. Top 10, or fewer when fewer
-  than 10 stocks qualify.
+  magnitude if execution goes right. A judgment ranking (a scenario
+  assessment, not a statistic), with a one-line driver per name in
+  the morning brief. Top 10, or fewer when fewer than 10 stocks
+  qualify.
 
 The qualifier count will expand and contract over time as prices,
 estimates, and balance sheets move; a short list is a valid output,
