@@ -117,6 +117,14 @@
 const FUEL_COLORS = { "Coal":"#8a8f98", "Natural Gas":"#f0a35e", "Nuclear":"#b48be8", "Solar":"#ffd94d",
   "Wind":"#4dd0a6", "Hydro":"#4da3ff", "Pumped Storage":"#7ab8d9", "Battery Storage":"#ff7a90",
   "Oil":"#c96f4a", "Other":"#5c6675" };
+// Stack order, bottom -> top: firm -> variable (Arjun, 2026-12-20).
+// Nuclear bottom; then solar, wind; hydro (dispatchable, energy-limited) between
+// wind and coal; coal; gas; oil (peaker) between gas and batteries; battery
+// storage; pumped storage and Other at the very top.
+const FUEL_ORDER = ["Nuclear", "Solar", "Wind", "Hydro", "Coal", "Natural Gas", "Oil",
+  "Battery Storage", "Pumped Storage", "Other"];
+const orderFuels = list => FUEL_ORDER.filter(f => list.includes(f))
+  .concat(list.filter(f => !FUEL_ORDER.includes(f)).sort());
 const PLOT = { paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)",
   font:{ color:"#e6ebf2", family:"system-ui, sans-serif", size:12 },
   xaxis:{ gridcolor:"#232c42", linecolor:"#232c42" }, yaxis:{ gridcolor:"#232c42", linecolor:"#232c42" },
@@ -144,7 +152,7 @@ function renderMain() {
   let traces = [], title = "", note = "";
   if (mode === "stack") {
     const blk = data[ver];
-    traces = Object.keys(blk.fuels).sort().filter(f => selFuels.has(f)).map(f => ({ x: years, y: blk.fuels[f], name: f,
+    traces = orderFuels(Object.keys(blk.fuels)).filter(f => selFuels.has(f)).map(f => ({ x: years, y: blk.fuels[f], name: f,
       type: "scatter", mode: "lines", stackgroup: "one",
       line: { width: 0.5, color: FUEL_COLORS[f] || "#999" }, fillcolor: FUEL_COLORS[f] || "#999" }));
     title = `${r.label} capacity stack — ${ver.toUpperCase()}`;
@@ -157,7 +165,7 @@ function renderMain() {
     title = `${r.label} total capacity — v1 vs v2 vs v3`;
     note = "Totals are summed over the selected fuels only. v1: EIA-860M changelog only. v2: + manual large-plant corrections and the behind-the-meter rule. v3: v2 with solar/wind restated under the measured lag profile.";
   } else {
-    const fuels = Object.keys(data.v2.fuels).sort().filter(f => selFuels.has(f));
+    const fuels = orderFuels(Object.keys(data.v2.fuels)).filter(f => selFuels.has(f));
     traces = fuels.map(f => ({ x: years, y: years.map((y, i) => (data.v3.fuels[f][i] || 0) - (data.v2.fuels[f][i] || 0)),
       name: f, type: "bar", marker: { color: FUEL_COLORS[f] || "#999" } }));
     title = `${r.label} — v3 minus v2 by fuel`;
@@ -220,7 +228,7 @@ function renderLag() {
   $("notes").textContent = D.notes.stacks + " " + D.notes.lag;
 }
 function buildFuels() {
-  const ORDER = ["Coal", "Natural Gas", "Nuclear", "Oil", "Hydro", "Pumped Storage", "Battery Storage", "Solar", "Wind", "Other"];
+  const ORDER = FUEL_ORDER;
   const found = new Set();
   for (const r of D.regions) {
     for (const blk of Object.values(r.versions)) Object.keys(blk.fuels).forEach(f => found.add(f));
