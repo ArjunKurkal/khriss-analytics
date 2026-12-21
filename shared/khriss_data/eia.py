@@ -65,7 +65,8 @@ class EIAClient:
         self.key = key or get_key()
         self.pause = pause
         self.session = requests.Session()
-        self.session.headers.update({"User-Agent": "khriss-analytics/1.0"})
+        # No custom User-Agent: EIA's gateway rejects it with 403
+        # (verified 2026-12-21; the default requests UA is accepted).
         if self.key is None and _surrogate_url(f"{BASE}/") is None:
             raise EIAKeyMissing(
                 "No EIA credential found. Set EIA_API_KEY, place the key in "
@@ -80,13 +81,25 @@ class EIAClient:
         last_exc: Exception | None = None
         for attempt in range(5):
             try:
+                # Redirects stay OFF on authenticated requests (connector
+                # rule). NOTE: the Dec 19–21 total 403 outage was the
+                # User-Agent, not redirects — EIA's gateway began rejecting
+                # the custom "khriss-analytics/1.0" UA while the default
+                # python-requests / Python-urllib UAs (what the connector
+                # helpers send) kept returning 200. Do not set a custom UA
+                # on this client.
                 if self.key:
                     p = {**params, "api_key": self.key}
-                    r = self.session.get(f"{BASE}/{path}", params=p, timeout=120)
+                    r = self.session.get(f"{BASE}/{path}", params=p, timeout=120,
+                                         allow_redirects=False)
                 else:
                     url = f"{BASE}/{path}?{urllib.parse.urlencode(params)}"
                     url = _surrogate_url(url)
-                    r = self.session.get(url, timeout=120)
+                    r = self.session.get(url, timeout=120, allow_redirects=False)
+                if r.status_code in (301, 302, 303, 307, 308):
+                    raise requests.HTTPError(
+                        f"{r.status_code} redirect on authenticated request",
+                        response=r)
                 if r.status_code in (429, 500, 502, 503, 504):
                     raise requests.HTTPError(f"{r.status_code} transient", response=r)
                 r.raise_for_status()
